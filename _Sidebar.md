@@ -1,6 +1,6 @@
 # Navigation
 - [Home](https://github.com/yoshida1983/protc2026/wiki)
-- [日程](https://github.com/yoshida1983/protc2025/wiki/%E6%97%A5%E7%A8%8B)
+- [日程]
 - R実習
   - [R練習スクリプト]
   - [実習PCA, クラスタリング]
