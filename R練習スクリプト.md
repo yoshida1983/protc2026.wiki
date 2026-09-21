@@ -115,6 +115,7 @@ ggplot(tab_df,
 ```r
 # 元の数値データを標準化
 X_scaled <- scale(X)
+rownames(X_scaled) <- seq_len(nrow(X_scaled)) 
 
 # サンプル間のユークリッド距離を計算
 d <- dist(X_scaled)
