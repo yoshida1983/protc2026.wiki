@@ -40,13 +40,14 @@ getwd()
 ## csvファイルの読み込みと結合
 
 - Mascotのcsvから「Accession」と「Score」だけを取り出す関数を定義（実行するだけでOK）
+  - csvの先頭には検索条件などのヘッダーがあるので、「Accession」「Score」の見出し行を探して、そこから読み込みます
 
 ```r
 read_mascot <- function(path) {
   lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
 
-  # 「Accession」「Score」の見出し行を探す（Mascot標準の prot_acc / prot_score でもよい）
-  start <- which(grepl("Accession|prot_acc", lines) & grepl("Score|prot_score", lines))[1]
+  # 「Accession」「Score」の見出し行を探す（それより前は検索条件などのヘッダー）
+  start <- which(grepl("Accession", lines) & grepl("Score", lines))[1]
   if (is.na(start)) stop("見出し行が見つかりません: ", path)
 
   # 見出し行から次の空行まで（＝タンパク質の表の部分）だけを使う
@@ -55,13 +56,36 @@ read_mascot <- function(path) {
   if (length(blank) > 0) block <- block[seq_len(blank[1] - 1)]
 
   df <- read.csv(text = paste(block, collapse = "\n"), check.names = FALSE)
-  acc <- intersect(c("Accession", "prot_acc"), names(df))[1]
-  scr <- intersect(c("Score", "prot_score"), names(df))[1]
 
-  tibble(Accession = as.character(df[[acc]]),
-         Score     = as.numeric(df[[scr]])) |>
+  tibble(Accession = as.character(df$Accession),
+         Score     = as.numeric(df$Score)) |>
     group_by(Accession) |>
     summarise(Score = max(Score, na.rm = TRUE))   # 同じAccessionが重複していれば最大値
+}
+```
+
+- csvのヘッダーにある「Search title」から、サンプル名を取り出す関数を定義（実行するだけでOK）
+  - `shorten_names()` は、全サンプルに共通する先頭の部分（`ProTC_arabi_` など）を除いて、名前を短くします
+
+```r
+read_title <- function(path) {
+  lines <- readLines(path, n = 30, warn = FALSE, encoding = "UTF-8")   # ヘッダー部分だけ読む
+  x <- lines[grepl("^\"?Search title\"?,", lines)][1]
+  if (is.na(x)) return(tools::file_path_sans_ext(basename(path)))     # 見つからなければファイル名
+
+  x <- sub("^\"?Search title\"?,", "", x)
+  x <- gsub("\"", "", x)
+  x <- sub("^[0-9]{6}_", "", x)         # 先頭の日付（260831_ など）を除く
+  x <- sub("_Node:[0-9]+$", "", x)      # 末尾の「_Node:4」などを除く
+  x
+}
+
+# 全サンプルに共通する先頭の部分（「_」区切り）を除いて短くする
+shorten_names <- function(x) {
+  parts <- strsplit(x, "_")
+  k <- 0
+  while (all(lengths(parts) > k + 1) && length(unique(vapply(parts, `[`, "", k + 1))) == 1) k <- k + 1
+  vapply(parts, function(p) paste(p[(k + 1):length(p)], collapse = "_"), "")
 }
 ```
 
@@ -75,11 +99,14 @@ files <- setdiff(files, "merged_proteome.csv")
 files
 ```
 
-- サンプル名（ファイル名から「.csv」を除いたもの）
+- サンプル名（各csvの Search title から取り出し、共通部分を除いたもの）
 
 ```r
-sample_names <- tools::file_path_sans_ext(files)
+sample_names <- shorten_names(sapply(files, read_title, USE.NAMES = FALSE))
 sample_names
+
+# 同じ名前があると結合できないので確認
+if (anyDuplicated(sample_names) > 0) stop("同じサンプル名があります: ", paste(sample_names[duplicated(sample_names)], collapse = ", "))
 ```
 
 - 各ファイルを読み込み、Score列の名前をサンプル名に変更
@@ -113,7 +140,7 @@ dim(merged)     # タンパク質数 × (1 + サンプル数)
 
 ## シロイヌナズナ以外・GFPを除く
 
-Mascotの結果には、シロイヌナズナ以外のタンパク質（コンタミネーションなど）や、GFPが含まれていることがあります。まず結果を見て確認し、その後に除きます。
+Mascotの検索は、SwissProt（全生物種）とGFPのデータベースに対して行っているので、結果には、ヒトのケラチンやトリプシンなどのコンタミネーション、他の生物種のタンパク質、GFPが含まれています。まず結果を見て確認し、その後に、シロイヌナズナのタンパク質だけを残します。
 
 - Accessionの形を確認（先頭20個）
 
@@ -121,13 +148,18 @@ Mascotの結果には、シロイヌナズナ以外のタンパク質（コン�
 head(merged$Accession, 20)
 ```
 
-- シロイヌナズナのIDの形ではないもの、GFPを含むものを探す
-  - シロイヌナズナのIDは、`AT` + 染色体番号（1〜5、葉緑体 `C`、ミトコンドリア `M`）+ `G` + 5桁の数字（例：`AT1G01010.1`）
+- Accessionの末尾（`_` より後ろ）は生物種を表します。生物種ごとの数を確認
+  - シロイヌナズナは `ARATH`（例：`RCA_ARATH`）、ヒトは `HUMAN`、マウスは `MOUSE`
 
 ```r
-at_pattern <- "^AT[1-5CM]G[0-9]{5}"    # ← Accessionの形が違う場合は、上で確認した形に合わせて変更
-is_at  <- str_detect(merged$Accession, at_pattern)
-is_gfp <- str_detect(merged$Accession, regex("GFP", ignore_case = TRUE))
+sort(table(str_extract(merged$Accession, "[^_]+$")), decreasing = TRUE)
+```
+
+- シロイヌナズナ（`_ARATH`）ではないもの、GFPを含むものを探す
+
+```r
+is_at  <- str_detect(merged$Accession, "_ARATH$")                    # シロイヌナズナ
+is_gfp <- str_detect(merged$Accession, regex("GFP", ignore_case = TRUE))   # GFP
 
 # 除かれるもの（どんなものか、内容を確認）
 merged$Accession[!is_at | is_gfp]
@@ -136,7 +168,7 @@ merged$Accession[!is_at | is_gfp]
 - シロイヌナズナ以外とGFPを除く
 
 ```r
-if (sum(is_at) == 0) stop("シロイヌナズナのIDが1つも見つかりません。at_pattern を確認してください")
+if (sum(is_at) == 0) stop("シロイヌナズナ（_ARATH）のタンパク質が1つも見つかりません。上の結果を確認してください")
 
 merged <- merged[is_at & !is_gfp, ]
 dim(merged)     # 除いた後のタンパク質数 × (1 + サンプル数)
