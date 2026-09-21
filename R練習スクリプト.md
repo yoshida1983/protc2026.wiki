@@ -85,21 +85,31 @@ fviz_cluster(km, data = scores, geom = "point")
 tab <- table(Cluster = km$cluster, Species = peng$species)
 tab
 
-# speciesとの対応が分かりやすいようにcluster番号を付け直す
+# 各クラスタで最も多い種を調べる（1 = Adelie, 2 = Chinstrap, 3 = Gentoo）
+major <- apply(tab, 1, which.max)
+major
+
+# 2つのクラスタで多数派の種が同じ場合は、番号の付け直しが意味を持たない
+if (anyDuplicated(major) > 0) {
+  warning("同じ種が多数派のクラスタがあります。k や nstart を見直してください。")
+}
+
+# 多数派の種の順（Adelie → Chinstrap → Gentoo）になるようにcluster番号を付け直す
 cluster_ordered <- factor(km$cluster,
-                          levels = c(2, 3, 1),
-                          labels = c(1, 2, 3))
+                          levels = order(major),
+                          labels = seq_along(major))
 
 # 番号を付け直したclusterとspeciesの対応を確認
 tab <- table(Cluster = cluster_ordered,
              Species = peng$species)
+tab
 
 tab_df <- as.data.frame(tab)
 
-# clusterとspeciesの対応をタイル図で可視化
+# clusterとspeciesの対応をタイル図で可視化（Cluster 1が上に来るよう fct_rev で反転）
 ggplot(tab_df,
        aes(x = Species,
-           y = factor(Cluster, levels = c(3, 2, 1)),
+           y = fct_rev(Cluster),
            fill = Freq)) +
   geom_tile() +
   geom_text(aes(label = Freq), size = 5) +
