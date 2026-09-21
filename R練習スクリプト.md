@@ -86,10 +86,22 @@ fviz_cluster(km, data = scores, geom = "point")
 tab <- table(Cluster = km$cluster, Species = peng$species)
 tab
 
-# ヒートマップ風に可視化
+# speciesとの対応が分かりやすいようにcluster番号を並べ替える
+cluster_ordered <- factor(km$cluster,
+                          levels = c(2, 3, 1),
+                          labels = c(1, 2, 3))
+
+# 並べ替えたclusterとspeciesのクロス集計
+tab <- table(Cluster = cluster_ordered,
+             Species = peng$species)
+
 tab_df <- as.data.frame(tab)
 
-ggplot(tab_df, aes(x = Species, y = factor(Cluster), fill = Freq)) +
+# ヒートマップ風に可視化
+ggplot(tab_df,
+       aes(x = Species,
+           y = factor(Cluster, levels = c(3, 2, 1)),
+           fill = Freq)) +
   geom_tile() +
   geom_text(aes(label = Freq), size = 5) +
   scale_fill_gradient(low = "white", high = "steelblue") +
