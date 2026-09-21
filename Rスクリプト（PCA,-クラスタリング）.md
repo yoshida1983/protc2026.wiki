@@ -231,7 +231,7 @@ grid.draw(venn.plot)
 
 ### 【参考】Rにおける色指定
 
-- [[統計グラフの色（三重大学名誉教授 奥村晴彦 先生）](https://okumuralab.org/~okumura/stat/colors.html)](https://okumuralab.org/~okumura/stat/colors.html)
+- [[統計グラフの色（三重大学名誉教授 奥村晴彦 先生）](https://okumuralab.org/~okumura/stat/colors.html)]
 
 ## PCA解析
 
@@ -348,5 +348,72 @@ pheatmap(
   clustering_method = "average",
   show_rownames = FALSE,
   annotation_col = ann_col[even_samples, , drop = FALSE]
+)
+```
+
+## 【動作確認用】予備実験サンプル（pre1〜pre5）で行う場合
+ 
+予備実験のcsv（`pre1.csv`〜`pre5.csv`）で、Venn図とクラスタリングまでを、まとめて確認するためのコードです。
+ 
+- 「Rの準備」（パッケージの読み込み）と、`read_mascot()` の定義を実行したあとに、実行してください
+- A〜D班のcsvと同じフォルダに置くと、上の `list.files()` に pre のファイルが混ざってしまうので、別のプロジェクトで実行してください
+- 結合結果の保存はしません（保存したcsvが、次の実行で入力に混ざるのを避けるため）
+```r
+# ---- csvの読み込みと結合 ----
+files_pre <- list.files(pattern = "^pre[0-9]+\\.csv$")
+files_pre                                     # pre1〜pre5 の5ファイルが表示されればOK
+names_pre <- tools::file_path_sans_ext(files_pre)
+ 
+dfs_pre <- lapply(seq_along(files_pre), function(i) {
+  d <- read_mascot(files_pre[i])
+  colnames(d) <- c("Accession", names_pre[i])
+  d
+})
+ 
+merged_pre <- reduce(dfs_pre, full_join, by = "Accession")
+merged_pre[is.na(merged_pre)] <- 0
+ 
+# ---- シロイヌナズナ以外・GFPを除く ----
+is_at_pre  <- str_detect(merged_pre$Accession, "_ARATH$")
+is_gfp_pre <- str_detect(merged_pre$Accession, regex("GFP", ignore_case = TRUE))
+if (sum(is_at_pre) == 0) stop("シロイヌナズナ（_ARATH）のタンパク質が1つも見つかりません。Accessionの形を確認してください")
+ 
+merged_pre <- merged_pre[is_at_pre & !is_gfp_pre, ]
+dim(merged_pre)                               # 除いた後のタンパク質数 × (1 + サンプル数)
+ 
+# ---- Venn図（5サンプル）----
+invisible(futile.logger::flog.threshold(futile.logger::ERROR, name = "VennDiagramLogger"))
+ 
+venn_pre <- venn.diagram(
+  x = setNames(lapply(names_pre, function(s) merged_pre$Accession[merged_pre[[s]] > 0]), names_pre),
+  filename = NULL,
+  fill = c("skyblue", "pink1", "mediumorchid", "lightgreen", "orange"),
+  alpha = 0.5,
+  cex = 1.2,
+  cat.cex = 1.2,
+  main = "Pre-experiment samples"
+)
+ 
+grid.newpage()
+grid.draw(venn_pre)
+ 
+# ---- 階層的クラスタリング ----
+mat_pre <- merged_pre |>
+  column_to_rownames("Accession") |>
+  as.matrix()
+ 
+log_pre <- log2(mat_pre + 1)
+ 
+# 全サンプルで同じ値のタンパク質は、z-scoreを計算できないので除く
+log_pre <- log_pre[apply(log_pre, 1, sd) > 0, , drop = FALSE]
+dim(log_pre)
+ 
+pheatmap(
+  log_pre,
+  scale = "row",
+  clustering_distance_rows = "correlation",
+  clustering_distance_cols = "correlation",
+  clustering_method = "average",
+  show_rownames = FALSE
 )
 ```
