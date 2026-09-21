@@ -2,8 +2,8 @@
 
 ### パッケージの準備
 ```r
-# パッケージのインストール（初回のみ）
-install.packages(c("palmerpenguins", "tidyverse", "factoextra", "pheatmap", "ggplot2"))
+# パッケージのインストール（初回のみ、先頭の「#」を消して実行）
+# install.packages(c("palmerpenguins", "tidyverse", "factoextra", "pheatmap"))
 
 # パッケージの読み込み
 library(palmerpenguins)
@@ -97,7 +97,7 @@ tab <- table(Cluster = cluster_ordered,
 
 tab_df <- as.data.frame(tab)
 
-# ヒートマップ風に可視化
+# clusterとspeciesの対応をタイル図で可視化
 ggplot(tab_df,
        aes(x = Species,
            y = factor(Cluster, levels = c(3, 2, 1)),
