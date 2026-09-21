@@ -86,12 +86,12 @@ fviz_cluster(km, data = scores, geom = "point")
 tab <- table(Cluster = km$cluster, Species = peng$species)
 tab
 
-# speciesとの対応が分かりやすいようにcluster番号を並べ替える
+# speciesとの対応が分かりやすいようにcluster番号を付け直す
 cluster_ordered <- factor(km$cluster,
                           levels = c(2, 3, 1),
                           labels = c(1, 2, 3))
 
-# 並べ替えたclusterとspeciesのクロス集計
+# 番号を付け直したclusterとspeciesの対応を確認
 tab <- table(Cluster = cluster_ordered,
              Species = peng$species)
 
