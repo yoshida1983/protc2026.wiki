@@ -10,7 +10,6 @@ library(palmerpenguins)
 library(tidyverse)
 library(factoextra)
 library(pheatmap)
-library(ggplot2)
 ```
 
 ### 1) データ準備
