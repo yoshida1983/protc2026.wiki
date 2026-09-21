@@ -48,8 +48,9 @@ fviz_eig(pca)
 fviz_pca_ind(pca,
              geom.ind = "point",
              habillage = peng$species,
-             legend.title = "Species",
-             pointsize = 2)
+             pointsize = 2) +
+  labs(color = "Species",
+       shape = "Species")
 
 # 各変数の主成分への寄与を確認
 fviz_pca_var(pca, col.var = "contrib")
