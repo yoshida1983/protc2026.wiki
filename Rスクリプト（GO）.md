@@ -1,73 +1,201 @@
-## RStudioに移動する前の準備
-* UniProtから、遺伝子コード（AGI）の対応表を取得（デスクトップにダウンロード済み）
-* 表計算ソフト上で、UniProt Accession / Swiss-Prot IDを、AGIコードに変換
-  * AGIコードが、AT0G12345、形式になっているか確認。必要に応じて変換（t→T, g→G）。
-* 全検出タンパク質の一覧AGIコード表（一列）を、新しいシートにコピー＆ペースト、csvとして保存
-  * ファイル名は例えば、背景（バックグラウンド）集合として、"background_proteins.csv"
-* サンプルごとの一覧AGIコード表（一列）を、新しいシートにコピー＆ペースト、csvとして保存
-* Rで扱うフォルダ（ディレクトリ）にカット（またはコピー）＆ペースト
+## Rスクリプト（GO）
 
-* [AGIコード変換](https://docs.google.com/spreadsheets/d/1HlHEoXRvvepjqxDQ2cA06H0lRb_jZDGn/edit?usp=share_link&ouid=103764082179146062462&rtpof=true&sd=true)
-## RStudioに移動
-* ディレクトリの確認
-```r
-getwd()
-```
-* （必要に応じて）ディレクトリの移動
-```r
-setwd(　ここにディレクトリを入力　)
-```
-* 【左下】Rマークの右の現ディレクトリを確認
-* 【右下】「Files」から、csvファイルが、同じディレクトリにあることを確認
+PCA・クラスタリングの続きとして、GO（Gene Ontology）のエンリッチメント解析を行います。表計算ソフトは使わず、Rだけで進めます。
 
-## csvファイルの読み込み
-* パッケージの読み込み
+**目標**：次の2つのセットで、サンプルごとにエンリッチした GO term が、どれだけ異なるかを比べます。
+
+- **奇数番号のサンプル**（A1, B3, C5, D7）：各班で異なるタグ由来のサンプル
+- **偶数番号のサンプル**（A2, B4, C6, D8）：同じライン由来のサンプル
+
+**進め方**
+
+- **同じプロジェクト、同じRの画面**で続けます。PCA・クラスタリングで作った `merged`（シロイヌナズナのタンパク質だけ、Scoreが0のものは0で置換済み）と、`sample_names`、`sample_no`、`even_samples` を使います
+- GO解析では、Score の値は使いません。**検出されたかどうか（Score > 0）だけ**を使います
+
+## GO解析の準備
+
+- 1つ前のコマ（Mascotと同じコマ）で、UniProtのブラウザで開いて、Mascotの結果といっしょにダウンロードした**対応表**を、プロジェクトのフォルダにコピー＆ペースト
+  - シロイヌナズナの reviewed エントリの一覧です（ファイル名：`uniprotkb_organism_id_3702_AND_reviewed_（ダウンロードした日）.tsv`）
+- RStudio の【右下】「Files」に、csvファイルといっしょに、表示されていることを確認
+
+## 対応表の読み込み（Accession → AGIコード）
+
+Mascotの Accession（`RCA_ARATH` など）を、GO解析に使うAGIコード（`AT2G39730` など）に変換します。
+
+- 対応表のファイルを探して、読み込み
+  - ファイル名の日付は、ダウンロードした日によって変わるので、名前の最初の部分（`uniprotkb_`）で探します
+
 ```r
-library(readr)
+uni_file <- list.files(pattern = "^uniprotkb_.*\\.tsv(\\.gz)?$")
+uni_file
+
+if (length(uni_file) != 1) stop("対応表のファイルが1つではありません。Filesを確認してください")
+
+uni <- read_tsv(uni_file, show_col_types = FALSE)
+names(uni)     # 列名を確認
+```
+
+- 「Entry Name」の列と、AGIコードの列（Gene Names (ordered locus)）から、対応表を作る
+  - UniProtのAGIコードは `At2g39730` のような形なので、大文字（`AT2G39730`）にそろえます
+  - 1つのエントリに複数のAGIコードがある場合（`At1g67370/At1g67380` など）は、すべて使います（別の行になります）
+
+```r
+id_col  <- grep("Entry Name", names(uni), value = TRUE)[1]
+oln_col <- grep("ordered locus", names(uni), value = TRUE)[1]
+if (is.na(id_col) || is.na(oln_col)) stop("「Entry Name」または「Gene Names (ordered locus)」の列がありません")
+
+id2agi <- tibble(
+  Accession = uni[[id_col]],
+  AGI       = str_extract_all(toupper(uni[[oln_col]]), "AT[1-5CM]G[0-9]{5}")
+) |>
+  unnest_longer(AGI)
+
+id2agi <- id2agi[!is.na(id2agi$AGI), ]     # AGIコードがないエントリを除く
+head(id2agi)
+```
+
+- 検出されたタンパク質に、AGIコードを付ける
+
+```r
+go_df <- left_join(merged, id2agi, by = "Accession")
+
+# AGIコードに変換できなかったタンパク質
+go_df$Accession[is.na(go_df$AGI)]
+
+go_df <- go_df[!is.na(go_df$AGI), ]
+dim(go_df)     # 複数のAGIコードをもつタンパク質は、複数行になります
+```
+
+## サンプルごとのタンパク質リスト
+
+- 奇数番号のサンプルを取り出す（偶数番号は、PCA・クラスタリングで作った `even_samples`）
+
+```r
+odd_samples <- sample_names[sample_no %% 2 == 1]
+odd_samples
+even_samples
+```
+
+- サンプルごとに、検出された（Score > 0）タンパク質のAGIコードのリストを作る
+
+```r
+gene_lists <- lapply(sample_names, function(s) unique(go_df$AGI[go_df[[s]] > 0]))
+names(gene_lists) <- sample_names
+
+sapply(gene_lists, length)     # サンプルごとのタンパク質の数
+```
+
+## GO解析（エンリッチメント解析）
+
+- パッケージの読み込み（初回のみインストール）
+  - Bioconductorのパッケージは、dplyr の関数（`select()` など）と名前がぶつかるので、データの準備を先に済ませてから読み込みます
+
+```r
+# 初回のみ、先頭の「#」を消して実行（時間がかかります）
+# if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
+# BiocManager::install(c("clusterProfiler", "org.At.tair.db"))
+
 library(clusterProfiler)
 library(org.At.tair.db)
 ```
-* 解析対象タンパク質の読み込み
+
+- サンプルごとに、enrichGOを実行
+  - 背景（バックグラウンド）は、指定しないので、シロイヌナズナの全遺伝子です
+
 ```r
-proteins_df <- read_csv("**ファイル名**.csv")
-```
-* ベクトルに変換
-```r
-proteins_of_interest <- unique(proteins_df$AGI)
-head(proteins_of_interest)
-```
-* 背景集合を読み込み
-```r
-bg_df <- read_csv("background_proteinss.csv")
-universe_bg <- unique(bg_df$AGI)
-head(universe_bg)
+ego_list <- lapply(gene_lists, function(g) {
+  enrichGO(
+    gene          = g,
+    OrgDb         = org.At.tair.db,
+    keyType       = "TAIR",            # AGIコードを使う
+    ont           = "BP",              # BP, CC, MF
+    pAdjustMethod = "BH",
+    pvalueCutoff  = 0.05,
+    qvalueCutoff  = 0.05
+  )
+})
+
+# 1つ目のサンプルの結果を確認
+head(as.data.frame(ego_list[[1]]))
 ```
 
-## GO解析
-* enrichGOの実行
+- エンリッチした GO term（GO ID）を、サンプルごとに取り出す
+
 ```r
-ego <- enrichGO(
-  gene          = proteins_of_interest,
-  universe      = universe_bg,       # 背景（指定しない場合は全遺伝子が背景）
-  OrgDb         = org.At.tair.db,
-  keyType       = "TAIR",            # AGIコードを使う
-  ont           = "BP",               # BP, CC, MF
-  pAdjustMethod = "BH",
-  pvalueCutoff  = 0.05,
-  qvalueCutoff  = 0.05
+go_terms <- lapply(ego_list, function(e) {
+  if (is.null(e)) character(0) else as.data.frame(e)$ID
+})
+
+n_terms <- sapply(go_terms, length)
+n_terms                                # サンプルごとの、エンリッチした GO term の数
+
+if (sum(n_terms) == 0) stop("エンリッチした GO term がありませんでした")
+```
+
+## 奇数・偶数のサンプルの比較
+
+- 奇数番号（異なるタグ由来）と偶数番号（同じライン由来）のセットで、GO term の重なりを数える
+  - **全サンプル共通**：セット内のすべてのサンプルでエンリッチした GO term
+  - **1サンプルのみ**：セット内の1つのサンプルだけでエンリッチした GO term
+
+```r
+odd_terms  <- go_terms[odd_samples]
+even_terms <- go_terms[even_samples]
+
+summarise_terms <- function(term_list) {
+  all_terms <- unique(unlist(term_list))
+  n_samples <- sapply(all_terms, function(t) sum(sapply(term_list, function(x) t %in% x)))
+  data.frame(
+    "全GO term数"   = length(all_terms),
+    "全サンプル共通" = sum(n_samples == length(term_list)),
+    "1サンプルのみ"  = sum(n_samples == 1),
+    check.names = FALSE
+  )
+}
+
+rbind(
+  "奇数（異なるタグ由来）" = summarise_terms(odd_terms),
+  "偶数（同じライン由来）" = summarise_terms(even_terms)
+)
+```
+
+- Venn図で比較
+
+```r
+# VennDiagramがログファイルを作らないようにする設定
+invisible(futile.logger::flog.threshold(futile.logger::ERROR, name = "VennDiagramLogger"))
+
+venn_odd <- venn.diagram(
+  x = odd_terms,
+  filename = NULL,
+  fill = c("skyblue", "pink1", "mediumorchid", "lightgreen"),
+  alpha = 0.5,
+  cex = 1.2,
+  cat.cex = 1.2,
+  main = "GO terms: odd-numbered samples"
 )
 
-# 結果を確認
-head(as.data.frame(ego))
-```
-* 結果の描画
-```r
-BiocManager::install("enrichplot")
-library(enrichplot)
+venn_even <- venn.diagram(
+  x = even_terms,
+  filename = NULL,
+  fill = c("skyblue", "pink1", "mediumorchid", "lightgreen"),
+  alpha = 0.5,
+  cex = 1.2,
+  cat.cex = 1.2,
+  main = "GO terms: even-numbered samples"
+)
 
-# ドットプロット
-dotplot(ego, showCategory = 20)
+# 左右に並べて描画
+grid.newpage()
+pushViewport(viewport(layout = grid.layout(1, 2)))
 
-# バープロット
-barplot(ego, showCategory = 20)
+pushViewport(viewport(layout.pos.row = 1, layout.pos.col = 1))
+grid.draw(venn_odd)
+popViewport()
+
+pushViewport(viewport(layout.pos.row = 1, layout.pos.col = 2))
+grid.draw(venn_even)
+popViewport()
+
+popViewport()
 ```
