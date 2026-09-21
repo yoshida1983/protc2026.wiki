@@ -75,14 +75,22 @@ files <- setdiff(files, "merged_proteome.csv")
 files
 ```
 
-- サンプル名（ファイル名から「.csv」を除いたもの）と、グループ（サンプル名の数字を除いた部分。A1, A2 → A）
+- サンプル名（ファイル名から「.csv」を除いたもの）、グループ（A〜D）、サンプル番号（1〜8）
   - `A1 (1)` のような名前があれば、同じファイルを2回ダウンロードしたものです。余分なファイルを削除してから、もう一度実行してください
 
 ```r
 sample_names <- tools::file_path_sans_ext(files)
-sample_group <- sub("[0-9]+$", "", sample_names)
+sample_group <- sub("[0-9]+$", "", sample_names)                  # グループ（A1, A2 → A）
+sample_no    <- as.numeric(sub("^[A-Za-z]+", "", sample_names))   # サンプル番号（A1 → 1）
 
-data.frame(sample_names, sample_group)
+# 各グループが2サンプルずつになっているか確認
+if (any(table(sample_group) != 2)) stop("各グループ2サンプルになっていません。ファイル名を確認してください")
+
+# 偶数番号のサンプル（同じライン由来）
+even_samples <- sample_names[sample_no %% 2 == 0]
+
+data.frame(sample_names, sample_group, sample_no)
+even_samples
 ```
 
 - 各ファイルを読み込み、Score列の名前をサンプル名に変更
@@ -158,33 +166,63 @@ write_csv(merged, "merged_proteome.csv")
 
 ## Venn図でサンプル間比較
 
-- 検出されたタンパク質（Score > 0）のリストを、グループごとに作成（グループ内のいずれかのサンプルで検出されたもの）
-  - Venn図は**最大5セット**まで。ここでは Group A〜D の4つを比較します
+検出されたタンパク質（Score > 0）で、次の2つを比較します。
+
+1. **各班の2サンプル**（A1-A2, B3-B4, C5-C6, D7-D8）：同じ班で調製した2サンプルで、どれだけ同じタンパク質が検出されたか
+2. **偶数番号のサンプル**（A2, B4, C6, D8）：同じライン由来のサンプルで、A〜D班の間でどれだけ再現性があるか
+
+- サンプルごとに、検出されたタンパク質のリストを取り出す関数を定義（実行するだけでOK）
 
 ```r
-groups <- unique(sample_group)
-
-sets <- lapply(groups, function(g) {
-  cols <- sample_names[sample_group == g]
-  merged$Accession[rowSums(as.matrix(merged[cols]) > 0) > 0]
-})
-names(sets) <- paste("Group", groups)
+detected <- function(s) merged$Accession[merged[[s]] > 0]
 ```
 
-- Venn図の描画
+### 1) 各班の2サンプルの比較
+
+- 円の大きさは、検出されたタンパク質の数に比例します。片方のサンプルで検出されたものが、すべてもう片方でも検出されている場合は、円が入れ子になります
 
 ```r
 # VennDiagramがログファイルを作らないようにする設定
 invisible(futile.logger::flog.threshold(futile.logger::ERROR, name = "VennDiagramLogger"))
 
+groups <- unique(sample_group)     # A B C D
+
+grid.newpage()
+pushViewport(viewport(layout = grid.layout(ceiling(length(groups) / 2), 2)))   # 2列に並べる
+
+for (i in seq_along(groups)) {
+  cols <- sample_names[sample_group == groups[i]]        # 例：A1, A2
+
+  venn.plot <- venn.diagram(
+    x = setNames(lapply(cols, detected), cols),
+    filename = NULL,      # ファイルに保存せず、メモリ上に保持
+    fill = c("skyblue", "pink1"),
+    alpha = 0.5,
+    cex = 1.2,
+    cat.cex = 1.2,
+    main = paste("Group", groups[i])
+  )
+
+  pushViewport(viewport(layout.pos.row = (i - 1) %/% 2 + 1,
+                        layout.pos.col = (i - 1) %% 2 + 1))
+  grid.draw(venn.plot)
+  popViewport()
+}
+
+popViewport()
+```
+
+### 2) 偶数番号のサンプルの比較
+
+```r
 venn.plot <- venn.diagram(
-  x = sets,
-  filename = NULL,      # ファイルに保存せず、メモリ上に保持
-  fill = c("skyblue", "pink1", "mediumorchid", "lightgreen", "orange")[seq_along(sets)],
+  x = setNames(lapply(even_samples, detected), even_samples),
+  filename = NULL,
+  fill = c("skyblue", "pink1", "mediumorchid", "lightgreen"),
   alpha = 0.5,
   cex = 1.2,
   cat.cex = 1.2,
-  main = "Proteome Overlap"
+  main = "Even-numbered samples (same line)"
 )
 
 grid.newpage()
@@ -242,13 +280,24 @@ ggplot(pca_df, aes(x = PC1, y = PC2, color = Group, label = Sample)) +
 
 ## 階層的クラスタリング
 
+Venn図と同じ方針で、次の2つを見ます。
+
+1. **全8サンプル**：各班の2サンプル（A1-A2, B3-B4, C5-C6, D7-D8）が、近くにまとまるか
+   - 2サンプルだけではクラスタリングの意味がないので、全サンプルのクラスタリングで、各班の2サンプルが隣り合うかを見ます
+2. **偶数番号のサンプル**（A2, B4, C6, D8）：同じライン由来のサンプルが、A〜D班の間でどれだけまとまるか
+
+- サンプル（列）に付けるグループの情報
+
+```r
+ann_col <- data.frame(Group = sample_group[match(colnames(log_mat), sample_names)],
+                      row.names = colnames(log_mat))
+```
+
+### 1) 全8サンプル
+
 - 階層的クラスタリングの図示
 
 ```r
-# 列（サンプル）に付けるグループの情報
-ann_col <- data.frame(Group = sample_group[match(colnames(log_mat), sample_names)],
-                      row.names = colnames(log_mat))
-
 pheatmap(
   log_mat,
   scale = "row",                       # 行方向のz-score（パターン重視）
@@ -278,5 +327,26 @@ pheatmap(
   show_rownames = FALSE,
   annotation_col = ann_col,
   annotation_row = data.frame(Detected = det_cnt[rownames(mat_2)])
+)
+```
+
+### 2) 偶数番号のサンプル
+
+```r
+# 偶数番号のサンプルだけを取り出す
+mat_even <- log_mat[, even_samples, drop = FALSE]
+
+# 取り出したサンプルで値が変わらない（すべて0など）タンパク質は、z-scoreを計算できないので除く
+mat_even <- mat_even[apply(mat_even, 1, sd) > 0, , drop = FALSE]
+dim(mat_even)
+
+pheatmap(
+  mat_even,
+  scale = "row",
+  clustering_distance_rows = "correlation",
+  clustering_distance_cols = "correlation",
+  clustering_method = "average",
+  show_rownames = FALSE,
+  annotation_col = ann_col[even_samples, , drop = FALSE]
 )
 ```
