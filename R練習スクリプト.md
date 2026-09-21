@@ -2,7 +2,10 @@
 
 ### パッケージの準備
 ```r
+# パッケージのインストール（初回のみ）
 install.packages(c("palmerpenguins", "tidyverse", "factoextra"))
+
+# パッケージの読み込み
 library(palmerpenguins)
 library(tidyverse)
 library(factoextra)
@@ -10,74 +13,105 @@ library(factoextra)
 
 ### 1) データ準備
 ```r
-# 数値変数だけを抽出し、NAを除去
+# 解析に使用する変数を抽出し、NA（欠損値）を除去
 peng <- penguins |>
-  select(species, island, sex, bill_length_mm, bill_depth_mm,
-         flipper_length_mm, body_mass_g) |>
+  select(species,
+         bill_length_mm,
+         bill_depth_mm,
+         flipper_length_mm,
+         body_mass_g) |>
   drop_na()
 
+# データの確認
+glimpse(peng)
+
+# PCAとクラスタリングに使用する数値データを抽出
 X <- peng |>
-  select(bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_g)
+  select(bill_length_mm,
+         bill_depth_mm,
+         flipper_length_mm,
+         body_mass_g)
 ```
 ### 2) PCA（主成分分析）
 ```r
-# 標準化してPCA
+# 各変数を標準化してPCAを実行
 pca <- prcomp(X, center = TRUE, scale. = TRUE)
 
-# 寄与率の確認
+# 各主成分の寄与率を確認
 summary(pca)
 
-# スクリープロット（寄与率）
+# スクリープロット（各主成分の寄与率）
 fviz_eig(pca)
 
-# PCA 散布図（真のラベル=speciesで色分け）
+# PCA散布図（speciesで色分け）
 fviz_pca_ind(pca,
              geom.ind = "point",
-             col.ind  = peng$species, # 種で色分け
+             col.ind = peng$species,
              legend.title = "Species",
              pointsize = 2)
 
-# 変数の寄与（どの変数がどのPCに効いてるか）
+# 各変数の主成分への寄与を確認
 fviz_pca_var(pca, col.var = "contrib")
 ```
 ### 3) k-means クラスタリング 
 ```r
-# PCAのスコア（PC1, PC2）に対してクラスタリングするのが直感的
+# PCAのスコア（PC1, PC2）を取り出す
 scores <- as.data.frame(pca$x[, 1:2])
 
-# kの当たりをつける（エルボー法とシルエット）
-fviz_nbclust(scores, kmeans, method = "wss")      # エルボー
-fviz_nbclust(scores, kmeans, method = "silhouette") # シルエット
+# 乱数の初期値を固定し、解析結果を再現できるようにする
+set.seed(123)
 
-# 仮に k = 3 で実行
+# クラスタ数 k の当たりをつける
+# エルボー法
+fviz_nbclust(scores, kmeans,
+             method = "wss",
+             nstart = 50)
+
+# シルエット法
+fviz_nbclust(scores, kmeans,
+             method = "silhouette",
+             nstart = 50)
+
+# 図を参考に、ここでは k = 3 で実行
+set.seed(123)
 km <- kmeans(scores, centers = 3, nstart = 50)
 
-# 結果の可視化（クラスタ色）
+# クラスタリング結果を可視化
 fviz_cluster(km, data = scores, geom = "point")
 
-# 真の種（species）との対応をざっくり確認
+# speciesとの対応を確認
 table(Cluster = km$cluster, Species = peng$species)
 ```
 ### 4) 階層的クラスタリング 
 ```r
-# 距離はユークリッド、結合法はWard.D2（よく使う組合せ）
-d <- dist(scale(X))                 # 元の数値特徴を標準化して距離
+# 元の数値データを標準化
+X_scaled <- scale(X)
+
+# サンプル間のユークリッド距離を計算
+d <- dist(X_scaled)
+
+# Ward法で階層的クラスタリング
 hc <- hclust(d, method = "ward.D2")
 
-# デンドログラム
-plot(hc, labels = FALSE, hang = -1, main = "Hierarchical Clustering (Ward.D2)")
+# デンドログラムを表示
+plot(hc,
+     labels = FALSE,
+     hang = -1,
+     main = "Hierarchical Clustering (Ward.D2)")
 
-# k = 3 切断
+# デンドログラムを k = 3 のクラスタに分割
 grp <- cutree(hc, k = 3)
 
-# PCA平面上で階層クラスタの結果を表示
-scores$grp <- factor(grp)
-ggplot(scores, aes(PC1, PC2, color = grp)) +
+# PCA平面上にクラスタリング結果を表示
+scores$HC_group <- factor(grp)
+
+ggplot(scores, aes(PC1, PC2, color = HC_group)) +
   geom_point(size = 2) +
   coord_equal() +
   theme_minimal() +
-  labs(color = "HC group", title = "HC groups on PCA space")
+  labs(color = "HC group",
+       title = "Hierarchical clustering on PCA space")
 
-# 真の種との対応
+# speciesとの対応を確認
 table(HC_Group = grp, Species = peng$species)
 ```
