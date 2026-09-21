@@ -82,7 +82,21 @@ km <- kmeans(scores, centers = 3, nstart = 50)
 fviz_cluster(km, data = scores, geom = "point")
 
 # speciesとの対応を確認
-table(Cluster = km$cluster, Species = peng$species)
+tab <- table(Cluster = km$cluster, Species = peng$species)
+tab
+
+# ヒートマップ風に可視化
+tab_df <- as.data.frame(tab)
+
+ggplot(tab_df, aes(x = Species, y = factor(Cluster), fill = Freq)) +
+  geom_tile() +
+  geom_text(aes(label = Freq), size = 5) +
+  scale_fill_gradient(low = "white", high = "steelblue") +
+  labs(x = "Species",
+       y = "Cluster",
+       fill = "Count",
+       title = "Cluster vs Species") +
+  theme_minimal()
 ```
 ### 4) 階層的クラスタリングとヒートマップ 
 ```r
