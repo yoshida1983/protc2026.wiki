@@ -158,4 +158,12 @@ pheatmap(t(X_scaled),
          annotation_col = annotation,
          show_colnames = FALSE,
          main = "Heatmap of Penguin Measurements")
+
+# 形質もクラスタリングさせて、結果を比較
+pheatmap(t(X_scaled),
+         cluster_cols = hc,
+         cluster_rows = TRUE,
+         annotation_col = annotation,
+         show_colnames = FALSE,
+         main = "Heatmap of Penguin Measurements")
 ```
