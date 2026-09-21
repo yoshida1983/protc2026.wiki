@@ -47,7 +47,7 @@ fviz_eig(pca)
 # PCA散布図（speciesで色分け）
 fviz_pca_ind(pca,
              geom.ind = "point",
-             col.ind = peng$species,
+             habillage = peng$species,
              legend.title = "Species",
              pointsize = 2)
 
