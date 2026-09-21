@@ -11,7 +11,8 @@
    - File → New Project → New Directory → New Project
    - Directory name：適宜（半角英数字がおすすめ。例：`protc2026`）
    - Create project as subdirectory of：Desktop
-2. 1つ前のコマでダウンロードした **csvファイル（8サンプル分）** を、作成したプロジェクトのフォルダにコピー＆ペースト
+2. 1つ前のコマでダウンロードした **csvファイル（8サンプル分：A1, A2, B3, B4, C5, C6, D7, D8）** を、作成したプロジェクトのフォルダにコピー＆ペースト
+   - A〜D はグループ、ファイル名がそのままサンプル名になります
 3. RStudio の【右下】「Files」に、csvファイルが表示されていることを確認
    - 表示されない場合は、Files の更新ボタン（丸い矢印）を押す
 4. File → New File → R Script でスクリプトを開き、以下のコードを貼り付けて、上から順に実行（Ctrl + Enter）
@@ -64,32 +65,7 @@ read_mascot <- function(path) {
 }
 ```
 
-- csvのヘッダーにある「Search title」から、サンプル名を取り出す関数を定義（実行するだけでOK）
-  - `shorten_names()` は、全サンプルに共通する先頭の部分（`ProTC_arabi_` など）を除いて、名前を短くします
-
-```r
-read_title <- function(path) {
-  lines <- readLines(path, n = 30, warn = FALSE, encoding = "UTF-8")   # ヘッダー部分だけ読む
-  x <- lines[grepl("^\"?Search title\"?,", lines)][1]
-  if (is.na(x)) return(tools::file_path_sans_ext(basename(path)))     # 見つからなければファイル名
-
-  x <- sub("^\"?Search title\"?,", "", x)
-  x <- gsub("\"", "", x)
-  x <- sub("^[0-9]{6}_", "", x)         # 先頭の日付（260831_ など）を除く
-  x <- sub("_Node:[0-9]+$", "", x)      # 末尾の「_Node:4」などを除く
-  x
-}
-
-# 全サンプルに共通する先頭の部分（「_」区切り）を除いて短くする
-shorten_names <- function(x) {
-  parts <- strsplit(x, "_")
-  k <- 0
-  while (all(lengths(parts) > k + 1) && length(unique(vapply(parts, `[`, "", k + 1))) == 1) k <- k + 1
-  vapply(parts, function(p) paste(p[(k + 1):length(p)], collapse = "_"), "")
-}
-```
-
-- csvファイルの一覧を確認（8ファイル分が表示されればOK）
+- csvファイルの一覧を確認（A1〜D8 の8ファイル分が表示されればOK）
 
 ```r
 files <- list.files(pattern = "\\.csv$")
@@ -99,14 +75,14 @@ files <- setdiff(files, "merged_proteome.csv")
 files
 ```
 
-- サンプル名（各csvの Search title から取り出し、共通部分を除いたもの）
+- サンプル名（ファイル名から「.csv」を除いたもの）と、グループ（サンプル名の数字を除いた部分。A1, A2 → A）
+  - `A1 (1)` のような名前があれば、同じファイルを2回ダウンロードしたものです。余分なファイルを削除してから、もう一度実行してください
 
 ```r
-sample_names <- shorten_names(sapply(files, read_title, USE.NAMES = FALSE))
-sample_names
+sample_names <- tools::file_path_sans_ext(files)
+sample_group <- sub("[0-9]+$", "", sample_names)
 
-# 同じ名前があると結合できないので確認
-if (anyDuplicated(sample_names) > 0) stop("同じサンプル名があります: ", paste(sample_names[duplicated(sample_names)], collapse = ", "))
+data.frame(sample_names, sample_group)
 ```
 
 - 各ファイルを読み込み、Score列の名前をサンプル名に変更
@@ -182,13 +158,17 @@ write_csv(merged, "merged_proteome.csv")
 
 ## Venn図でサンプル間比較
 
-- 検出されたタンパク質（Score > 0）のリストを、サンプルごとに作成
-  - Venn図は**最大5サンプル**まで。比較したいサンプルを選んでください
+- 検出されたタンパク質（Score > 0）のリストを、グループごとに作成（グループ内のいずれかのサンプルで検出されたもの）
+  - Venn図は**最大5セット**まで。ここでは Group A〜D の4つを比較します
 
 ```r
-venn_samples <- sample_names[1:4]     # ← 比較したいサンプルを選ぶ
-sets <- lapply(venn_samples, function(s) merged$Accession[merged[[s]] > 0])
-names(sets) <- venn_samples
+groups <- unique(sample_group)
+
+sets <- lapply(groups, function(g) {
+  cols <- sample_names[sample_group == g]
+  merged$Accession[rowSums(as.matrix(merged[cols]) > 0) > 0]
+})
+names(sets) <- paste("Group", groups)
 ```
 
 - Venn図の描画
@@ -245,10 +225,11 @@ summary(pca_res)
 ```r
 pca_df <- as.data.frame(pca_res$x)
 pca_df$Sample <- rownames(pca_res$x)
+pca_df$Group  <- sample_group[match(pca_df$Sample, sample_names)]
 
 pct <- round(summary(pca_res)$importance[2, 1:2] * 100, 1)   # PC1, PC2 の寄与率（%）
 
-ggplot(pca_df, aes(x = PC1, y = PC2, color = Sample, label = Sample)) +
+ggplot(pca_df, aes(x = PC1, y = PC2, color = Group, label = Sample)) +
   geom_point(size = 4) +
   geom_text(vjust = -1.2, size = 4) +
   theme_minimal() +
@@ -264,13 +245,18 @@ ggplot(pca_df, aes(x = PC1, y = PC2, color = Sample, label = Sample)) +
 - 階層的クラスタリングの図示
 
 ```r
+# 列（サンプル）に付けるグループの情報
+ann_col <- data.frame(Group = sample_group[match(colnames(log_mat), sample_names)],
+                      row.names = colnames(log_mat))
+
 pheatmap(
   log_mat,
   scale = "row",                       # 行方向のz-score（パターン重視）
   clustering_distance_rows = "correlation",
   clustering_distance_cols = "correlation",
   clustering_method = "average",
-  show_rownames = FALSE
+  show_rownames = FALSE,
+  annotation_col = ann_col
 )
 ```
 
@@ -290,6 +276,7 @@ pheatmap(
   clustering_distance_cols = "correlation",
   clustering_method = "average",
   show_rownames = FALSE,
+  annotation_col = ann_col,
   annotation_row = data.frame(Detected = det_cnt[rownames(mat_2)])
 )
 ```
