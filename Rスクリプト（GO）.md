@@ -1,5 +1,3 @@
-## Rスクリプト（GO）
-
 PCA・クラスタリングの続きとして、GO（Gene Ontology）のエンリッチメント解析を行います。表計算ソフトは使わず、Rだけで進めます。
 
 **目標**：次の2つのセットで、サンプルごとにエンリッチした GO term が、どれだけ異なるかを比べます。
@@ -93,11 +91,13 @@ sapply(gene_lists, length)     # サンプルごとのタンパク質の数
 ```r
 # 初回のみ、先頭の「#」を消して実行（時間がかかります）
 # if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
-# BiocManager::install(c("clusterProfiler", "org.At.tair.db"))
+# BiocManager::install(c("clusterProfiler", "org.At.tair.db", "ggtangle"))
 
 library(clusterProfiler)
 library(org.At.tair.db)
 ```
+
+  - `library()` で「`there is no package called '○○'`」と出たら、そのパッケージを `install.packages("○○")` でインストールしてから、もう一度 `library()` を実行してください（例：`ggtangle`）
 
 - サンプルごとに、enrichGOを実行
   - 背景（バックグラウンド）は、指定しないので、シロイヌナズナの全遺伝子です
@@ -201,44 +201,45 @@ popViewport()
 ```
 
 ## 【動作確認用】予備実験サンプル（pre1〜pre5）で行う場合
- 
+
 予備実験のcsv（`pre1.csv`〜`pre5.csv`）で、GO解析（サンプルごとのエンリッチメント解析と、GO term の比較）までを、まとめて確認するためのコードです。
- 
+
 - PCA・クラスタリングの【動作確認用】のコードを、同じプロジェクトで実行して、`merged_pre` と `names_pre` を作ったあとに、実行してください
 - 対応表（`uniprotkb_...tsv`）も、同じプロジェクトのフォルダに置いてください
 - pre1〜pre5 の5サンプルを、まとめて比べます（奇数・偶数には分けません）
+
 ```r
 # ---- 対応表の読み込み（Accession → AGIコード）----
 uni_file <- list.files(pattern = "^uniprotkb_.*\\.tsv(\\.gz)?$")
 if (length(uni_file) != 1) stop("対応表のファイルが1つではありません。Filesを確認してください")
- 
+
 uni <- read_tsv(uni_file, show_col_types = FALSE)
- 
+
 id_col  <- grep("Entry Name", names(uni), value = TRUE)[1]
 oln_col <- grep("ordered locus", names(uni), value = TRUE)[1]
 if (is.na(id_col) || is.na(oln_col)) stop("「Entry Name」または「Gene Names (ordered locus)」の列がありません")
- 
+
 id2agi <- tibble(
   Accession = uni[[id_col]],
   AGI       = str_extract_all(toupper(uni[[oln_col]]), "AT[1-5CM]G[0-9]{5}")
 ) |>
   unnest_longer(AGI)
 id2agi <- id2agi[!is.na(id2agi$AGI), ]
- 
+
 go_pre <- left_join(merged_pre, id2agi, by = "Accession")
 go_pre$Accession[is.na(go_pre$AGI)]          # AGIコードに変換できなかったタンパク質
 go_pre <- go_pre[!is.na(go_pre$AGI), ]
 dim(go_pre)
- 
+
 # ---- サンプルごとのタンパク質リスト ----
 gene_pre <- lapply(names_pre, function(s) unique(go_pre$AGI[go_pre[[s]] > 0]))
 names(gene_pre) <- names_pre
 sapply(gene_pre, length)                     # サンプルごとのタンパク質の数
- 
+
 # ---- GO解析（エンリッチメント解析）----
 library(clusterProfiler)
 library(org.At.tair.db)
- 
+
 ego_pre <- lapply(gene_pre, function(g) {
   enrichGO(
     gene          = g,
@@ -250,32 +251,32 @@ ego_pre <- lapply(gene_pre, function(g) {
     qvalueCutoff  = 0.05
   )
 })
- 
+
 head(as.data.frame(ego_pre[[1]]))            # 1つ目のサンプルの結果を確認
- 
+
 terms_pre <- lapply(ego_pre, function(e) {
   if (is.null(e)) character(0) else as.data.frame(e)$ID
 })
- 
+
 n_pre <- sapply(terms_pre, length)
 n_pre                                        # サンプルごとの、エンリッチした GO term の数
- 
+
 if (sum(n_pre) == 0) stop("エンリッチした GO term がありませんでした")
- 
+
 # ---- GO term の重なり ----
 all_terms <- unique(unlist(terms_pre))
 n_samples <- sapply(all_terms, function(t) sum(sapply(terms_pre, function(x) t %in% x)))
- 
+
 data.frame(
   "全GO term数"   = length(all_terms),
   "全サンプル共通" = sum(n_samples == length(terms_pre)),
   "1サンプルのみ"  = sum(n_samples == 1),
   check.names = FALSE
 )
- 
+
 # Venn図（5サンプル）
 invisible(futile.logger::flog.threshold(futile.logger::ERROR, name = "VennDiagramLogger"))
- 
+
 venn_pre_go <- venn.diagram(
   x = terms_pre,
   filename = NULL,
@@ -285,7 +286,7 @@ venn_pre_go <- venn.diagram(
   cat.cex = 1.2,
   main = "GO terms: pre samples"
 )
- 
+
 grid.newpage()
 grid.draw(venn_pre_go)
 ```
