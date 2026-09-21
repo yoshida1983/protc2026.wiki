@@ -3,13 +3,14 @@
 ### パッケージの準備
 ```r
 # パッケージのインストール（初回のみ）
-install.packages(c("palmerpenguins", "tidyverse", "factoextra", "pheatmap"))
+install.packages(c("palmerpenguins", "tidyverse", "factoextra", "pheatmap", "ggplot2"))
 
 # パッケージの読み込み
 library(palmerpenguins)
 library(tidyverse)
 library(factoextra)
 library(pheatmap)
+library(ggplot2)
 ```
 
 ### 1) データ準備
