@@ -3,12 +3,13 @@
 ### パッケージの準備
 ```r
 # パッケージのインストール（初回のみ）
-install.packages(c("palmerpenguins", "tidyverse", "factoextra"))
+install.packages(c("palmerpenguins", "tidyverse", "factoextra", "pheatmap"))
 
 # パッケージの読み込み
 library(palmerpenguins)
 library(tidyverse)
 library(factoextra)
+library(pheatmap)
 ```
 
 ### 1) データ準備
@@ -82,7 +83,7 @@ fviz_cluster(km, data = scores, geom = "point")
 # speciesとの対応を確認
 table(Cluster = km$cluster, Species = peng$species)
 ```
-### 4) 階層的クラスタリング 
+### 4) 階層的クラスタリングとヒートマップ 
 ```r
 # 元の数値データを標準化
 X_scaled <- scale(X)
@@ -114,4 +115,19 @@ ggplot(scores, aes(PC1, PC2, color = HC_group)) +
 
 # speciesとの対応を確認
 table(HC_Group = grp, Species = peng$species)
+
+# speciesの情報をアノテーションとして準備
+annotation <- data.frame(
+  Species = peng$species
+)
+
+rownames(annotation) <- rownames(X_scaled)
+
+# ヒートマップ
+pheatmap(t(X_scaled),
+         cluster_cols = hc,
+         cluster_rows = FALSE,
+         annotation_col = annotation,
+         show_colnames = FALSE,
+         main = "Heatmap of Penguin Measurements")
 ```
