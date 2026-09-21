@@ -1,5 +1,3 @@
-## Rスクリプト（PCA, クラスタリング）
-
 > **【重要】Mascotの Score について**
 > Mascot の Score は、ペプチドの同定の確からしさをもとにした値で、**タンパク質の量を表す定量値ではありません**。
 > ここでは、Rでの一連の解析フロー（ファイルの結合 → Venn図 → PCA → 階層的クラスタリング）を体験することを目的に、**Score を便宜的に強度の代わりに使います**。
@@ -113,6 +111,37 @@ head(merged)
 dim(merged)     # タンパク質数 × (1 + サンプル数)
 ```
 
+## シロイヌナズナ以外・GFPを除く
+
+Mascotの結果には、シロイヌナズナ以外のタンパク質（コンタミネーションなど）や、GFPが含まれていることがあります。まず結果を見て確認し、その後に除きます。
+
+- Accessionの形を確認（先頭20個）
+
+```r
+head(merged$Accession, 20)
+```
+
+- シロイヌナズナのIDの形ではないもの、GFPを含むものを探す
+  - シロイヌナズナのIDは、`AT` + 染色体番号（1〜5、葉緑体 `C`、ミトコンドリア `M`）+ `G` + 5桁の数字（例：`AT1G01010.1`）
+
+```r
+at_pattern <- "^AT[1-5CM]G[0-9]{5}"    # ← Accessionの形が違う場合は、上で確認した形に合わせて変更
+is_at  <- str_detect(merged$Accession, at_pattern)
+is_gfp <- str_detect(merged$Accession, regex("GFP", ignore_case = TRUE))
+
+# 除かれるもの（どんなものか、内容を確認）
+merged$Accession[!is_at | is_gfp]
+```
+
+- シロイヌナズナ以外とGFPを除く
+
+```r
+if (sum(is_at) == 0) stop("シロイヌナズナのIDが1つも見つかりません。at_pattern を確認してください")
+
+merged <- merged[is_at & !is_gfp, ]
+dim(merged)     # 除いた後のタンパク質数 × (1 + サンプル数)
+```
+
 - 結合結果の保存（ファイル名はこのまま。変えると、次に実行したときにcsvの一覧に混ざります）
 
 ```r
@@ -152,7 +181,7 @@ grid.draw(venn.plot)
 
 ### 【参考】Rにおける色指定
 
-- [[統計グラフの色（三重大学名誉教授 奥村晴彦 先生）](https://okumuralab.org/~okumura/stat/colors.html)]
+- [[統計グラフの色（三重大学名誉教授 奥村晴彦 先生）](https://okumuralab.org/~okumura/stat/colors.html)](https://okumuralab.org/~okumura/stat/colors.html)
 
 ## PCA解析
 
