@@ -1,7 +1,24 @@
+## Rスクリプト（PCA, クラスタリング）
+
 > **【重要】Mascotの Score について**
 > Mascot の Score は、ペプチドの同定の確からしさをもとにした値で、**タンパク質の量を表す定量値ではありません**。
 > ここでは、Rでの一連の解析フロー（ファイルの結合 → Venn図 → PCA → 階層的クラスタリング）を体験することを目的に、**Score を便宜的に強度の代わりに使います**。
 > 結果の生物学的な解釈には使わないでください。また、Score が 0 のタンパク質は「そのサンプルでは同定されなかった」ことを意味します。
+
+## Mascot結果の準備
+
+表計算ソフトは使わず、Rだけで進めます。
+
+1. RStudio で新しいプロジェクトを、デスクトップに作成
+   - File → New Project → New Directory → New Project
+   - Directory name：適宜（半角英数字がおすすめ。例：`protc2026`）
+   - Create project as subdirectory of：Desktop
+2. 1つ前のコマでダウンロードした **csvファイル（8サンプル分）** を、作成したプロジェクトのフォルダにコピー＆ペースト
+3. RStudio の【右下】「Files」に、csvファイルが表示されていることを確認
+   - 表示されない場合は、Files の更新ボタン（丸い矢印）を押す
+4. File → New File → R Script でスクリプトを開き、以下のコードを貼り付けて、上から順に実行（Ctrl + Enter）
+
+> プロジェクトを作成すると、そのフォルダが作業ディレクトリになります。`setwd()` は不要です。
 
 ## Rの準備
 
@@ -16,26 +33,10 @@ library(VennDiagram)
 library(pheatmap)
 ```
 
-- ディレクトリの確認（ここにファイルがダウンロードされます）
+- 作業ディレクトリの確認（プロジェクトのフォルダになっているはず）
 
 ```r
 getwd()
-# setwd("ここにディレクトリを入力")   # 必要に応じて
-```
-
-## Mascot結果のダウンロード
-
-- Mascotの結果（csv）は、[[こちら](https://github.com/yoshida1983/protc2026)](https://github.com/yoshida1983/protc2026)からもダウンロードできます（Rからのダウンロードは下記）
-- 表計算ソフトは使わず、Rだけで進めます
-
-```r
-# Mascot結果（zip）をダウンロードして展開
-url <- "https://raw.githubusercontent.com/yoshida1983/protc2026/main/data/mascot_results.zip"
-download.file(url, destfile = "mascot_results.zip", mode = "wb")
-unzip("mascot_results.zip", exdir = "mascot")
-
-# 展開されたファイルを確認
-list.files("mascot")
 ```
 
 ## csvファイルの読み込みと結合
@@ -66,11 +67,20 @@ read_mascot <- function(path) {
 }
 ```
 
-- csvファイルの一覧と、サンプル名（ファイル名から拡張子を除いたもの）
+- csvファイルの一覧を確認（8ファイル分が表示されればOK）
 
 ```r
-files <- list.files("mascot", pattern = "\\.csv$", full.names = TRUE)
-sample_names <- tools::file_path_sans_ext(basename(files))
+files <- list.files(pattern = "\\.csv$")
+
+# 後で保存する結合結果（merged_proteome.csv）は入力ではないので除く
+files <- setdiff(files, "merged_proteome.csv")
+files
+```
+
+- サンプル名（ファイル名から「.csv」を除いたもの）
+
+```r
+sample_names <- tools::file_path_sans_ext(files)
 sample_names
 ```
 
@@ -103,7 +113,7 @@ head(merged)
 dim(merged)     # タンパク質数 × (1 + サンプル数)
 ```
 
-- 結合結果の保存（ファイル名は任意）
+- 結合結果の保存（ファイル名はこのまま。変えると、次に実行したときにcsvの一覧に混ざります）
 
 ```r
 write_csv(merged, "merged_proteome.csv")
