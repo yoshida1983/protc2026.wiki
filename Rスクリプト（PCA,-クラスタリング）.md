@@ -122,39 +122,33 @@ head(merged)
 dim(merged)     # タンパク質数 × (1 + サンプル数)
 ```
 
-## シロイヌナズナ以外・GFPを除く
+## GFP（ベイト）を確認して除く
 
-Mascotの検索は、SwissProt（全生物種）とGFPのデータベースに対して行っているので、結果には、ヒトのケラチンやトリプシンなどのコンタミネーション、他の生物種のタンパク質、GFPが含まれています。まず結果を見て確認し、その後に、シロイヌナズナのタンパク質だけを残します。
+Mascotの検索は、シロイヌナズナとGFPのデータベースに対して行っています。GFPはベイト（釣り餌）なので、精製がうまくいっていれば、**どのサンプルでも高いScoreで検出されている**はずです。まず確認してから、以降の解析では除きます。
 
 - Accessionの形を確認（先頭20個）
+  - シロイヌナズナのタンパク質は `RCA_ARATH` のような形です
 
 ```r
 head(merged$Accession, 20)
 ```
 
-- Accessionの末尾（`_` より後ろ）は生物種を表します。生物種ごとの数を確認
-  - シロイヌナズナは `ARATH`（例：`RCA_ARATH`）、ヒトは `HUMAN`、マウスは `MOUSE`
+- GFPのScoreを確認
+  - 全サンプルで高い値なら、精製がうまくいった証拠です
 
 ```r
-sort(table(str_extract(merged$Accession, "[^_]+$")), decreasing = TRUE)
+is_gfp <- str_detect(merged$Accession, regex("GFP", ignore_case = TRUE))
+
+merged[is_gfp, ]
 ```
 
-- シロイヌナズナ（`_ARATH`）ではないもの、GFPを含むものを探す
+- GFPを除く
+  - ベイトはどのサンプルにも共通して入っているので、サンプル間の違いを見る解析では除きます
 
 ```r
-is_at  <- str_detect(merged$Accession, "_ARATH$")                    # シロイヌナズナ
-is_gfp <- str_detect(merged$Accession, regex("GFP", ignore_case = TRUE))   # GFP
+if (sum(is_gfp) == 0) warning("GFPが見つかりません。Accessionの形を確認してください")
 
-# 除かれるもの（どんなものか、内容を確認）
-merged$Accession[!is_at | is_gfp]
-```
-
-- シロイヌナズナ以外とGFPを除く
-
-```r
-if (sum(is_at) == 0) stop("シロイヌナズナ（_ARATH）のタンパク質が1つも見つかりません。上の結果を確認してください")
-
-merged <- merged[is_at & !is_gfp, ]
+merged <- merged[!is_gfp, ]
 dim(merged)     # 除いた後のタンパク質数 × (1 + サンプル数)
 ```
 
@@ -386,12 +380,11 @@ dfs_pre <- lapply(seq_along(files_pre), function(i) {
 merged_pre <- reduce(dfs_pre, full_join, by = "Accession")
 merged_pre[is.na(merged_pre)] <- 0
  
-# ---- シロイヌナズナ以外・GFPを除く ----
-is_at_pre  <- str_detect(merged_pre$Accession, "_ARATH$")
+# ---- GFP（ベイト）を確認して除く ----
 is_gfp_pre <- str_detect(merged_pre$Accession, regex("GFP", ignore_case = TRUE))
-if (sum(is_at_pre) == 0) stop("シロイヌナズナ（_ARATH）のタンパク質が1つも見つかりません。Accessionの形を確認してください")
- 
-merged_pre <- merged_pre[is_at_pre & !is_gfp_pre, ]
+merged_pre[is_gfp_pre, ]                      # GFPのScore（全サンプルで高いはず）
+
+merged_pre <- merged_pre[!is_gfp_pre, ]
 dim(merged_pre)                               # 除いた後のタンパク質数 × (1 + サンプル数)
  
 # ---- Venn図（5サンプル）----
