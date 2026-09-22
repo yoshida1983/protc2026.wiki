@@ -5,7 +5,7 @@
 * 実習用スクリプトは、そのままでは使えません。**どこを変える必要があるか**を自分で判断してください
 * 末尾に回答例があります。**先に自分で組み立ててから**確認してください
 
-→ 先に [[演習問題（easy）]] [[演習問題（middle）]] に取り組むことをお勧めします
+→ 先に [[演習問題（Easy）]](https://github.com/yoshida1983/protc2026/wiki/%E6%BC%94%E7%BF%92%E5%95%8F%E9%A1%8C%EF%BC%88Easy%EF%BC%89) [[演習問題（middle）]] に取り組むことをお勧めします
 
 ### データ
 * [シロイヌナズナ葉の定量プロテオームデータ](https://github.com/yoshida1983/protc2026/blob/main/tpj16765-sup-0001-DataS1_sheetD.xlsx)
