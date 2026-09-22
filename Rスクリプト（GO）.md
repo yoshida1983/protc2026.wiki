@@ -7,7 +7,7 @@ PCA・クラスタリングの続きとして、GO（Gene Ontology）のエン�
 
 **進め方**
 
-- **同じプロジェクト、同じRの画面**で続けます。PCA・クラスタリングで作った `merged`（シロイヌナズナのタンパク質だけ、Scoreが0のものは0で置換済み）と、`sample_names`、`sample_no`、`even_samples` を使います
+- **同じプロジェクト、同じRの画面**で続けます。PCA・クラスタリングで作った `merged`（GFPを除いたもの、Scoreが0のものは0で置換済み）と、`sample_names`、`sample_no`、`even_samples` を使います
 - GO解析では、Score の値は使いません。**検出されたかどうか（Score > 0）だけ**を使います
 
 ## GO解析の準備
