@@ -5,7 +5,7 @@
 * すべてやる必要はありません。**気になったものから**試してください
 * ここには決まった正解はありません。「なぜそうなるか」を考えることが目的です
 
-→ 予備データとの比較は [演習問題（middle）](https://github.com/yoshida1983/protc2026/wiki/%E6%BC%94%E7%BF%92%E5%95%8F%E9%A1%8C%EF%BC%88Middle%EF%BC%89)、別の実験データを使う演習は [発展演習](https://github.com/yoshida1983/protc2026/wiki/%E7%99%BA%E5%B1%95%E6%BC%94%E7%BF%92%EF%BC%88Hard%EF%BC%89)にあります
+→ 予備データとの比較は [演習問題（Middle）](https://github.com/yoshida1983/protc2026/wiki/%E6%BC%94%E7%BF%92%E5%95%8F%E9%A1%8C%EF%BC%88Middle%EF%BC%89)、別の実験データを使う演習は [発展演習（Hard）](https://github.com/yoshida1983/protc2026/wiki/%E7%99%BA%E5%B1%95%E6%BC%94%E7%BF%92%EF%BC%88Hard%EF%BC%89)にあります
 
 ## PCA
 ### PCA演習1「スケーリングの有無による違いを比較する」
