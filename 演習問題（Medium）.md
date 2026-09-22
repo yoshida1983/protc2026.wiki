@@ -14,7 +14,7 @@ pre1〜pre5 の csv を、同じフォルダにコピーしてから実行しま
 
 ```r
 # A1〜D8 と pre1〜pre5 を、明示的に指定して読み込む
-files_all <- c(list.files(pattern = "^[A-D][0-9]+\.csv$"),
+files_all <- c(list.files(pattern = "^[A-D][0-9]+\\.csv$"),
                list.files(pattern = "^pre[0-9]+\.csv$"))
 files_all                                   # 13ファイルが表示されればOK
 
@@ -37,6 +37,7 @@ dim(merged_all)                             # タンパク質数 × 14
 
 > * ファイル名を明示的に指定しているので、実習で保存した `merged_proteome.csv` が混ざる心配はありません
 > * これ以降は、実習用スクリプトの `merged` を **`merged_all`**、`sample_names` を **`names_all`** に読み替えて使えます
+> * GO解析まで進んだあとの画面では、`reduce()` が Bioconductor のパッケージのものに置き換わっています。そのため `purrr::reduce()` と明示して呼びます
 > * ただし `sample_group` と `sample_no` は **使いません**。A1〜D8 の命名を前提にしているため、`pre1` を入れると `A1` と番号が衝突します
 
 ## 演習1「検出されたタンパク質の重なりを数える」
