@@ -3,7 +3,7 @@
 [公式HP＠NIBB](https://www.protc.nibb.ac.jp/2026)
 
 ## 日程
-* [プログラム](https://github.com/yoshida1983/protc2026/wiki/%E6%97%A5%E7%A8%8B%EF%BC%88%E4%BB%AE%EF%BC%89)
+* [プログラム](https://github.com/yoshida1983/protc2026/wiki/%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%A0)
 
 ## 講義資料
 1. [プロテオミクス]
