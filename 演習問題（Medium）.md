@@ -15,7 +15,7 @@ pre1〜pre5 の csv を、同じフォルダにコピーしてから実行しま
 ```r
 # A1〜D8 と pre1〜pre5 を、明示的に指定して読み込む
 files_all <- c(list.files(pattern = "^[A-D][0-9]+\\.csv$"),
-               list.files(pattern = "^pre[0-9]+\.csv$"))
+               list.files(pattern = "^pre[0-9]+\\.csv$"))
 files_all                                   # 13ファイルが表示されればOK
 
 names_all <- tools::file_path_sans_ext(files_all)
