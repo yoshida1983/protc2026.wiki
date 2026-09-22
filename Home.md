@@ -48,9 +48,6 @@
 ## 受講生アンケート
 * [アンケート]
 
-## 再測定結果・解答例
-* [再測定結果・解答例]
-
 ## 参考文献／リンク／教材
 ### 参考文献
 * [Larance, M., Lamond, A. Multidimensional proteomics for cell biology. Nat Rev Mol Cell Biol 16, 269–280 (2015).](https://doi.org/10.1038/nrm3970)
