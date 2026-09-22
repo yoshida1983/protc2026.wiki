@@ -244,9 +244,14 @@ sapply(gene_pre, length)                     # サンプルごとのタンパク
 library(clusterProfiler)
 library(org.At.tair.db)
 
+# 背景：pre1〜pre5 のいずれかで検出された全タンパク質
+universe_pre <- unique(go_pre$AGI)
+length(universe_pre)
+
 ego_pre <- lapply(gene_pre, function(g) {
   enrichGO(
     gene          = g,
+    universe      = universe_pre,
     OrgDb         = org.At.tair.db,
     keyType       = "TAIR",
     ont           = "BP",
