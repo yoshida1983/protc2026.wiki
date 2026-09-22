@@ -203,6 +203,13 @@ popViewport()
 
 popViewport()
 ```
+## サンプルごとの AGIコードを書き出す
+```r
+for (s in names(gene_lists)) {
+  writeLines(gene_lists[[s]], paste0("shinygo_", s, ".txt"))
+}
+writeLines(universe_agi, "shinygo_background.txt")   # 背景（Background）用
+```
 
 ## 【動作確認用】予備実験サンプル（pre1〜pre5）で行う場合
 
