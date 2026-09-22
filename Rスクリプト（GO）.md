@@ -100,12 +100,16 @@ library(org.At.tair.db)
   - `library()` で「`there is no package called '○○'`」と出たら、そのパッケージを `install.packages("○○")` でインストールしてから、もう一度 `library()` を実行してください（例：`ggtangle`）
 
 - サンプルごとに、enrichGOを実行
-  - 背景（バックグラウンド）は、指定しないので、シロイヌナズナの全遺伝子です
+  - 背景（バックグラウンド）は、8サンプルのいずれかで検出された全タンパク質
 
 ```r
+universe_agi <- unique(go_df$AGI)
+length(universe_agi)
+
 ego_list <- lapply(gene_lists, function(g) {
   enrichGO(
     gene          = g,
+    universe      = universe_agi,
     OrgDb         = org.At.tair.db,
     keyType       = "TAIR",            # AGIコードを使う
     ont           = "BP",              # BP, CC, MF
