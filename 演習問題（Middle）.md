@@ -5,7 +5,7 @@
 * 新しい手法は出てきません。**同じ手法を、別の問いに使う**演習です
 * 1つの手法で決めきれなくても構いません。**複数の結果を突き合わせて**判断してください
 
-→ 条件を変えて試す演習は [[演習問題（Easy）]]、別の実験データを使う演習は [[発展演習]](https://github.com/yoshida1983/protc2026/wiki/%E7%99%BA%E5%B1%95%E6%BC%94%E7%BF%92%EF%BC%88Hard%EF%BC%89) にあります
+→ 条件を変えて試す演習は [演習問題（Easy）](https://github.com/yoshida1983/protc2026/wiki/%E6%BC%94%E7%BF%92%E5%95%8F%E9%A1%8C%EF%BC%88Easy%EF%BC%89)、別の実験データを使う演習は [[発展演習]](https://github.com/yoshida1983/protc2026/wiki/%E7%99%BA%E5%B1%95%E6%BC%94%E7%BF%92%EF%BC%88Hard%EF%BC%89) にあります
 
 ## 準備：13サンプルをまとめて読み込む
 
