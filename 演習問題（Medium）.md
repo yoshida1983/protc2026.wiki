@@ -26,7 +26,7 @@ dfs_all <- lapply(seq_along(files_all), function(i) {
   x
 })
 
-merged_all <- reduce(dfs_all, full_join, by = "Accession")
+merged_all <- purrr::reduce(dfs_all, full_join, by = "Accession")
 merged_all[is.na(merged_all)] <- 0
 
 # GFP（ベイト）を除く
