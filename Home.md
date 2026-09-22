@@ -25,7 +25,7 @@
 * [測定データ]（実習2日目午前にリンクを公開）
 
 ### R演習
-* [R入門（基生研GITC講義資料）]
+* [R入門（基生研GITC講義資料）](https://github.com/nibb-unix/gitc202608-unix/blob/main/textbook/2_R.pdf)
 * [R練習](https://github.com/yoshida1983/protc2026/wiki/R%E7%B7%B4%E7%BF%92%E3%82%B9%E3%82%AF%E3%83%AA%E3%83%97%E3%83%88)
 * [実習用スクリプト（PCA, クラスタリング）](https://github.com/yoshida1983/protc2026/wiki/R%E3%82%B9%E3%82%AF%E3%83%AA%E3%83%97%E3%83%88%EF%BC%88PCA,-%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%BF%E3%83%AA%E3%83%B3%E3%82%B0%EF%BC%89)
 * [実習用スクリプト（GO）](https://github.com/yoshida1983/protc2026/wiki/R%E3%82%B9%E3%82%AF%E3%83%AA%E3%83%97%E3%83%88%EF%BC%88GO%EF%BC%89)
