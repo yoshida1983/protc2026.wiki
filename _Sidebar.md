@@ -8,4 +8,4 @@
 - [演習問題]
   - [演習問題Easy]
   - [演習問題Middle]
-  - [発展演習](https://github.com/yoshida1983/protc2026/wiki/%E7%99%BA%E5%B1%95%E6%BC%94%E7%BF%92)
+  - [発展演習Hard](https://github.com/yoshida1983/protc2026/wiki/%E7%99%BA%E5%B1%95%E6%BC%94%E7%BF%92%EF%BC%88Hard%EF%BC%89)
