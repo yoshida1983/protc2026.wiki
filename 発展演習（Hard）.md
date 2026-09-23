@@ -9,9 +9,8 @@
 
 ### データ
 * [シロイヌナズナ葉の定量プロテオームデータ](https://github.com/yoshida1983/protc2026/blob/main/tpj16765-sup-0001-DataS1_sheetD.xlsx)
-  * 元データは、[Yoshida et al. Plant J (2024)](https://doi.org/10.1111/tpj.16765)
-  * Open Accessなので、誰でも閲覧可能
-  * Supporting Information, Data S1のシートDに相当
+  * 出典：[Yoshida et al. Plant J (2024)](https://doi.org/10.1111/tpj.16765)
+  * 論文のSupporting Information, Data S1のシートDを、本演習用に抜粋
   * コントロール（Col; 野生型）、R6過剰発現体、R10過剰発現体の比較
   * 反復数が違うことに注意（Col, 3; R6, 4; R10, 2）
   * 値は正規化済みの log2 強度（再度の対数変換は不要）
