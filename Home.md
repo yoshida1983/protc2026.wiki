@@ -6,11 +6,11 @@
 * [プログラム](https://github.com/yoshida1983/protc2026/wiki/%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%A0)
 
 ## 講義資料
-1. [プロテオミクス]
-2. [質量分析]
-3. [機能プロテオミクス]
-4. [データ処理]
-5. [データ解析]
+1. [プロテオミクス](https://drive.google.com/file/d/1yOP7P7SfYvU9TqKU_PBLImtWFnNspari/view?usp=drive_link)
+2. [質量分析](https://drive.google.com/file/d/1cMDA0kup_NKB2j6cKRTMuL9ok9nNsb6Z/view?usp=drive_link)
+3. [機能プロテオミクス](https://drive.google.com/file/d/1cq89if7zn-A2i9esuCHcrbJxbCTHeq7W/view?usp=drive_link)
+4. [データ処理](https://drive.google.com/file/d/19tPG-imLvXEEFttIf1VibFt-nEgb-fPq/view?usp=drive_link)
+5. [データ解析](https://drive.google.com/file/d/188PtqKeomjwc1qtsP5k3oIkqTjRihtDz/view?usp=drive_link)
 
 ### 講義資料およびコースで取得した解析データついての注意事項
 * 使用する講義資料および本コースで取得した解析データの著作権は基礎生物学研究所に帰属します。お問い合わせは吉田特任准教授まで。
