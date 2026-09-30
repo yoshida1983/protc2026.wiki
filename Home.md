@@ -22,7 +22,7 @@
 
 ## データ解析実習
 ### 解析データ
-* [測定データ]（実習2日目午前にリンクを公開）
+* [測定データ](https://github.com/yoshida1983/protc2026/wiki/%E6%B8%AC%E5%AE%9A%E3%83%87%E3%83%BC%E3%82%BF)
 
 ### R演習
 * [R入門（基生研GITC講義資料）](https://github.com/nibb-unix/gitc202608-unix/blob/main/textbook/2_R.pdf)
