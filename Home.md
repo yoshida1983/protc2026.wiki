@@ -10,7 +10,10 @@
 2. [質量分析](https://drive.google.com/file/d/1cMDA0kup_NKB2j6cKRTMuL9ok9nNsb6Z/view?usp=drive_link)
 3. [機能プロテオミクス](https://drive.google.com/file/d/1cq89if7zn-A2i9esuCHcrbJxbCTHeq7W/view?usp=drive_link)
 4. [データ処理](https://drive.google.com/file/d/19tPG-imLvXEEFttIf1VibFt-nEgb-fPq/view?usp=drive_link)
-5. [データ解析](https://drive.google.com/file/d/188PtqKeomjwc1qtsP5k3oIkqTjRihtDz/view?usp=drive_link)
+5. [データ解析](https://drive.google.com/file/d/1JPZoYENvF5avRRHtGHWfldHzkFk2eh4s/view?usp=drive_link)
+
+データ解析実習1. [データ処理](https://drive.google.com/file/d/1aEVra3zFJb9aDSB7UcOFKdL4PeChyyTr/view?usp=drive_link)<br>
+データ解析実習2. [解析ツール](https://drive.google.com/file/d/1JPZoYENvF5avRRHtGHWfldHzkFk2eh4s/view?usp=drive_link)
 
 ### 講義資料およびコースで取得した解析データついての注意事項
 * 使用する講義資料および本コースで取得した解析データの著作権は基礎生物学研究所に帰属します。お問い合わせは吉田特任准教授まで。
